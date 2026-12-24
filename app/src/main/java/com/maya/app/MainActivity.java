@@ -6,6 +6,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -53,9 +56,43 @@ public class MainActivity extends Activity {
         btn.setTextSize(24);
         btn.setOnClickListener(v -> startListen());
 
+        Button acc = new Button(this);
+        acc.setText("অ্যাক্সেসিবিলিটি চালু করুন");
+        acc.setOnClickListener(v ->
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+
+        Button test = new Button(this);
+        test.setText("পরীক্ষা: ক্যাপকাটে New project চাপ");
+        test.setOnClickListener(v -> testCapcut());
+
         box.addView(status);
         box.addView(btn);
+        box.addView(acc);
+        box.addView(test);
         setContentView(box);
+    }
+
+    void testCapcut() {
+        if (MayaService.instance == null) {
+            status.setText("আগে অ্যাক্সেসিবিলিটি চালু করুন");
+            return;
+        }
+        Intent l = pm.getLaunchIntentForPackage("com.lemon.lvoverseas");
+        if (l == null) {
+            status.setText("ক্যাপকাট পাইনি");
+            return;
+        }
+        startActivity(l);
+        final Handler h = new Handler(Looper.getMainLooper());
+        final int[] tries = {0};
+        h.postDelayed(new Runnable() {
+            public void run() {
+                tries[0]++;
+                if (MayaService.instance != null
+                        && MayaService.instance.clickText("New project")) return;
+                if (tries[0] < 8) h.postDelayed(this, 1500);
+            }
+        }, 3000);
     }
 
     void startListen() {
