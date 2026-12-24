@@ -1,42 +1,121 @@
 package com.maya.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.view.Gravity;
+import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    TextView status;
+    SpeechRecognizer sr;
+    PackageManager pm;
+    List<ResolveInfo> apps;
+
+    String[][] bn = {
+        {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"},
+        {"ফেসবুক", "facebook"}, {"ক্যাপকাট", "capcut"},
+        {"ক্যাপ কাট", "capcut"}, {"ক্রোম", "chrome"},
+        {"হোয়াটসঅ্যাপ", "whatsapp"}, {"সেটিংস", "settings"},
+        {"ইনস্টাগ্রাম", "instagram"}, {"মেসেঞ্জার", "messenger"}
+    };
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ScrollView sv = new ScrollView(this);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(24, 96, 24, 24);
-        sv.addView(box);
-
-        PackageManager pm = getPackageManager();
+        pm = getPackageManager();
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> apps = pm.queryIntentActivities(i, 0);
+        apps = pm.queryIntentActivities(i, 0);
 
-        for (ResolveInfo r : apps) {
-            final String pkg = r.activityInfo.packageName;
-            TextView t = new TextView(this);
-            t.setText(r.loadLabel(pm) + "\n" + pkg);
-            t.setTextSize(16);
-            t.setPadding(0, 20, 0, 20);
-            t.setOnClickListener(v -> {
-                Intent l = getPackageManager().getLaunchIntentForPackage(pkg);
-                if (l != null) startActivity(l);
-            });
-            box.addView(t);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(48, 48, 48, 48);
+
+        status = new TextView(this);
+        status.setTextSize(20);
+        status.setGravity(Gravity.CENTER);
+        status.setText("বাটন চাপুন, তারপর বলুন");
+
+        Button btn = new Button(this);
+        btn.setText("🎤 বলুন");
+        btn.setTextSize(24);
+        btn.setOnClickListener(v -> startListen());
+
+        box.addView(status);
+        box.addView(btn);
+        setContentView(box);
+    }
+
+    void startListen() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+            return;
         }
-        setContentView(sv);
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.setText("এই ফোনে স্পিচ সার্ভিস পাওয়া যায়নি");
+            return;
+        }
+        if (sr == null) {
+            sr = SpeechRecognizer.createSpeechRecognizer(this);
+            sr.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle p) { status.setText("শুনছি..."); }
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float v) {}
+                public void onBufferReceived(byte[] buf) {}
+                public void onEndOfSpeech() {}
+                public void onError(int e) { status.setText("শুনতে পারিনি, আবার চেষ্টা করুন (" + e + ")"); }
+                public void onPartialResults(Bundle p) {}
+                public void onEvent(int t, Bundle p) {}
+                public void onResults(Bundle r) {
+                    ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) handle(list.get(0));
+                }
+            });
+        }
+        Intent in = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        in.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        in.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD");
+        sr.startListening(in);
+    }
+
+    void handle(String heard) {
+        String t = heard.toLowerCase();
+        for (String[] p : bn) t = t.replace(p[0], p[1]);
+        for (ResolveInfo ri : apps) {
+            String label = ri.loadLabel(pm).toString().toLowerCase();
+            if (t.contains(label)) {
+                Intent l = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
+                if (l != null) {
+                    status.setText("খুলছি: " + label);
+                    startActivity(l);
+                    return;
+                }
+            }
+        }
+        status.setText("শুনলাম: " + heard + "\nঅ্যাপ খুঁজে পাইনি");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int c, String[] p, int[] g) {
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) startListen();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sr != null) sr.destroy();
+        super.onDestroy();
     }
 }
