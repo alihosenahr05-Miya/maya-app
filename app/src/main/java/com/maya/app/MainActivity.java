@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
         Button test = new Button(this);
-        test.setText("পরীক্ষা: ক্যাপকাটে New project চাপ");
+        test.setText("পরীক্ষা: ক্যাপকাটে New video চাপ");
         test.setOnClickListener(v -> testCapcut());
 
         box.addView(status);
@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
             status.setText("ক্যাপকাট পাইনি");
             return;
         }
+        status.setText("ক্যাপকাট খুলছি, New video খুঁজছি...");
         startActivity(l);
         final Handler h = new Handler(Looper.getMainLooper());
         final int[] tries = {0};
@@ -89,7 +90,8 @@ public class MainActivity extends Activity {
             public void run() {
                 tries[0]++;
                 if (MayaService.instance != null
-                        && MayaService.instance.clickText("New project")) return;
+                        && (MayaService.instance.clickText("New video")
+                        || MayaService.instance.clickText("New project"))) return;
                 if (tries[0] < 8) h.postDelayed(this, 1500);
             }
         }, 3000);
