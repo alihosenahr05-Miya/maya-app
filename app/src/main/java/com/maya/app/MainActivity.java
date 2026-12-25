@@ -4,7 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,52 +17,16 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends Activity {
     TextView status;
     SpeechRecognizer sr;
-    PackageManager pm;
-    List<ResolveInfo> apps;
     Handler handler = new Handler(Looper.getMainLooper());
-    StringBuilder log = new StringBuilder();
-
-    String[][] bn = {
-        {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"}, {"ইউটিউভ", "youtube"},
-        {"ফেসবুক", "facebook"}, {"ফেস বুক", "facebook"},
-        {"ক্রোম", "chrome"}, {"হোয়াটসঅ্যাপ", "whatsapp"},
-        {"সেটিংস", "settings"}, {"ইনস্টাগ্রাম", "instagram"},
-        {"মেসেঞ্জার", "messenger"}
-    };
-
-    String[][] btnNames = {
-        {"নিউ ভিডিও", "new video"}, {"এক্সপোর্ট", "export"},
-        {"নেক্সট", "next"}, {"আপলোড", "upload"},
-        {"শেয়ার", "share"}, {"সেভ", "save"},
-        {"পোস্ট", "post"}, {"ক্রিয়েট", "create"},
-        {"পাবলিশ", "publish"}
-    };
-
-    String[] capHints = {"ক্যাপ", "কেপ", "কাপ", "ক্যাব", "কার্ড", "কাট", "কেএফ", "capcut", "cap cut"};
-    String[] appWords = {"youtube", "facebook", "chrome", "whatsapp", "settings", "instagram", "messenger"};
-
-    boolean hasCapcutHint(String s) {
-        for (String h : capHints) if (s.contains(h)) return true;
-        return false;
-    }
-
-    boolean wantsOpen(String s) {
-        return s.contains("খোল") || s.contains("যাও") || s.contains("ওপেন")
-            || s.contains("চালু") || s.contains("open");
-    }
+    boolean startAfterPermission = false;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        pm = getPackageManager();
-        Intent i = new Intent(Intent.ACTION_MAIN);
-        i.addCategory(Intent.CATEGORY_LAUNCHER);
-        apps = pm.queryIntentActivities(i, 0);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -79,6 +43,19 @@ public class MainActivity extends Activity {
         speak.setTextSize(24);
         speak.setOnClickListener(v -> startListen());
 
+        Button on = new Button(this);
+        on.setText("সারাক্ষণ শোনা চালু (\"মায়া\" বলে ডাকুন)");
+        on.setOnClickListener(v -> startBackground());
+
+        Button off = new Button(this);
+        off.setText("সারাক্ষণ শোনা বন্ধ");
+        off.setOnClickListener(v -> {
+            Intent i = new Intent(this, ListenService.class);
+            i.setAction("STOP");
+            startService(i);
+            status.setText("সারাক্ষণ শোনা বন্ধ করেছি");
+        });
+
         Button acc = new Button(this);
         acc.setText("অ্যাক্সেসিবিলিটি চালু করুন");
         acc.setOnClickListener(v ->
@@ -86,7 +63,7 @@ public class MainActivity extends Activity {
 
         Button test = new Button(this);
         test.setText("পরীক্ষা: ক্যাপকাট খুলে New video চাপ");
-        test.setOnClickListener(v -> handle("capcut খোলো তারপর click new video"));
+        test.setOnClickListener(v -> runBrain("capcut খোলো তারপর click new video"));
 
         Button read = new Button(this);
         read.setText("৫ সেকেন্ড পর স্ক্রিন পড়ুন");
@@ -103,109 +80,54 @@ public class MainActivity extends Activity {
 
         box.addView(status);
         box.addView(speak);
+        box.addView(on);
+        box.addView(off);
         box.addView(acc);
         box.addView(test);
         box.addView(read);
         setContentView(box);
     }
 
-    void handle(String heard) {
-        String t = heard.toLowerCase();
-        for (String[] p : bn) t = t.replace(p[0], p[1]);
-        String[] steps = t.split("তারপর| then ");
-        log.setLength(0);
-        runSteps(steps, 0);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (ListenService.running) {
+            status.setText("সারাক্ষণ শোনা চালু আছে। \"মায়া, ইউটিউব খোলো\" বলে দেখুন।");
+        }
     }
 
-    void runSteps(final String[] steps, final int i) {
-        if (i >= steps.length) return;
-        String s = steps[i].trim();
-        if (s.length() > 0) {
-            log.append(doStep(s)).append("\n");
-            status.setText(log.toString());
-        }
-        handler.postDelayed(() -> runSteps(steps, i + 1), 4000);
+    void runBrain(String text) {
+        Brain.handle(this, text, new Brain.Out() {
+            public void say(String s) { status.setText(s); }
+        });
     }
 
-    String doStep(String s) {
-        MayaService svc = MayaService.instance;
-
-        if (hasCapcutHint(s) && wantsOpen(s)) {
-            Intent l = pm.getLaunchIntentForPackage("com.lemon.lvoverseas");
-            if (l != null) {
-                startActivity(l);
-                return "খুলছি: ক্যাপকাট";
-            }
-            return "ক্যাপকাট পাইনি";
+    void startBackground() {
+        ArrayList<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            need.add(Manifest.permission.RECORD_AUDIO);
         }
-
-        String prefix = null;
-        if (s.startsWith("চাপ ")) prefix = "চাপ ";
-        else if (s.startsWith("click ")) prefix = "click ";
-        else if (s.startsWith("tap ")) prefix = "tap ";
-        if (prefix != null) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            String target = s.substring(prefix.length()).trim();
-            for (String[] p : btnNames) target = target.replace(p[0], p[1]);
-            return svc.clickText(target) ? "চাপলাম: " + target : "পাইনি: " + target;
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            need.add(Manifest.permission.POST_NOTIFICATIONS);
         }
-
-        if (s.contains("পেছনে") || s.contains("পিছনে") || s.equals("back")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            svc.goBack();
-            return "পেছনে গেলাম";
+        if (!need.isEmpty()) {
+            startAfterPermission = true;
+            requestPermissions(need.toArray(new String[0]), 2);
+            return;
         }
-        if (s.contains("হোম") || s.equals("home")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            svc.goHome();
-            return "হোমে গেলাম";
-        }
-        if (s.contains("নিচে") || s.contains("scroll down")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            svc.swipe(true);
-            return "নিচে স্ক্রল করলাম";
-        }
-        if (s.contains("ওপরে") || s.contains("উপরে") || s.contains("scroll up")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            svc.swipe(false);
-            return "ওপরে স্ক্রল করলাম";
-        }
-        if (s.contains("পড়ো") || s.contains("পড়") && s.contains("স্ক্রিন")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            return "স্ক্রিনে: " + svc.readScreen();
-        }
-        if (s.startsWith("লেখো ") || s.startsWith("type ")) {
-            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
-            String text = s.substring(s.indexOf(' ') + 1);
-            return svc.typeText(text) ? "লিখলাম: " + text : "লেখার ঘর খুঁজে পাইনি";
-        }
-
-        for (ResolveInfo ri : apps) {
-            String label = ri.loadLabel(pm).toString().toLowerCase();
-            if (label.length() >= 3 && s.contains(label)) {
-                Intent l = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
-                if (l != null) {
-                    startActivity(l);
-                    return "খুলছি: " + label;
-                }
-            }
-        }
-        return "বুঝিনি: " + s;
-    }
-
-    String pickBest(ArrayList<String> list) {
-        for (String c : list) {
-            String n = c.toLowerCase();
-            for (String[] p : bn) n = n.replace(p[0], p[1]);
-            if (hasCapcutHint(n) && wantsOpen(n)) return c;
-            for (String w : appWords) if (n.contains(w)) return c;
-        }
-        return list.get(0);
+        Intent i = new Intent(this, ListenService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+        else startService(i);
+        status.setText("সারাক্ষণ শোনা চালু। এবার বলুন: \"মায়া, ইউটিউব খোলো\"");
     }
 
     void startListen() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
+            startAfterPermission = false;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
             return;
         }
@@ -233,7 +155,7 @@ public class MainActivity extends Activity {
                             all.append(list.get(k));
                         }
                         status.setText(all.toString());
-                        handle(pickBest(list));
+                        runBrain(Brain.pickBest(list, false));
                     }
                 }
             });
@@ -247,7 +169,12 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int c, String[] p, int[] g) {
-        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) startListen();
+        boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
+        if (c == 2) {
+            if (startAfterPermission) startBackground();
+        } else if (ok) {
+            startListen();
+        }
     }
 
     @Override
