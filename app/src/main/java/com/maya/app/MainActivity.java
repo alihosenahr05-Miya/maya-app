@@ -28,11 +28,19 @@ public class MainActivity extends Activity {
     StringBuilder log = new StringBuilder();
 
     String[][] bn = {
-        {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"},
-        {"ফেসবুক", "facebook"}, {"ক্যাপকাট", "capcut"},
-        {"ক্যাপ কাট", "capcut"}, {"ক্রোম", "chrome"},
-        {"হোয়াটসঅ্যাপ", "whatsapp"}, {"সেটিংস", "settings"},
-        {"ইনস্টাগ্রাম", "instagram"}, {"মেসেঞ্জার", "messenger"}
+        {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"}, {"ইউটিউভ", "youtube"},
+        {"ফেসবুক", "facebook"}, {"ফেস বুক", "facebook"},
+        {"ক্যাপকাটে", "capcut"}, {"ক্যাপ কাটে", "capcut"},
+        {"ক্যাপকাট", "capcut"}, {"ক্যাপ কাট", "capcut"},
+        {"ক্যাপ-কাট", "capcut"}, {"ক্যাপকাত", "capcut"},
+        {"ক্যাপটে যাও", "capcut"}, {"ক্যাপকাটা", "capcut"},
+        {"ক্যাপ কাটা", "capcut"}, {"কাপকাট", "capcut"},
+        {"কাটে যাও", "capcut"}, {"ক্যাব কাট", "capcut"},
+        {"ক্যাপকাপ", "capcut"}, {"ক্যাপ কাপ", "capcut"},
+        {"cap cut", "capcut"}, {"cap-cut", "capcut"},
+        {"ক্রোম", "chrome"}, {"হোয়াটসঅ্যাপ", "whatsapp"},
+        {"সেটিংস", "settings"}, {"ইনস্টাগ্রাম", "instagram"},
+        {"মেসেঞ্জার", "messenger"}
     };
 
     String[][] btnNames = {
