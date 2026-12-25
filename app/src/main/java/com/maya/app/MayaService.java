@@ -5,6 +5,8 @@ import android.accessibilityservice.GestureDescription;
 import android.content.Intent;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.List;
@@ -39,6 +41,17 @@ public class MayaService extends AccessibilityService {
         for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), sb);
     }
 
+    public String readScreen() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "স্ক্রিন পড়তে পারিনি";
+        StringBuilder sb = new StringBuilder();
+        collect(root, sb);
+        String s = sb.toString();
+        if (s.length() > 600) s = s.substring(0, 600);
+        if (s.length() == 0) s = "কিছুই দেখতে পাইনি";
+        return s;
+    }
+
     boolean tapNode(AccessibilityNodeInfo n) {
         Rect r = new Rect();
         n.getBoundsInScreen(r);
@@ -53,10 +66,7 @@ public class MayaService extends AccessibilityService {
 
     public boolean clickText(String text) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) {
-            lastResult = "স্ক্রিন পড়তে পারিনি";
-            return false;
-        }
+        if (root == null) return false;
         List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByText(text);
         for (AccessibilityNodeInfo n : list) {
             AccessibilityNodeInfo c = n;
@@ -68,15 +78,45 @@ public class MayaService extends AccessibilityService {
                 c = c.getParent();
             }
         }
-        if (!list.isEmpty() && tapNode(list.get(0))) {
-            return true;
-        }
-        StringBuilder sb = new StringBuilder();
-        collect(root, sb);
-        String s = sb.toString();
-        if (s.length() > 300) s = s.substring(0, 300);
-        if (s.length() == 0) s = "কিছুই দেখতে পাইনি";
-        lastResult = "স্ক্রিনে পেলাম: " + s;
+        if (!list.isEmpty() && tapNode(list.get(0))) return true;
         return false;
+    }
+
+    public boolean goBack() {
+        return performGlobalAction(GLOBAL_ACTION_BACK);
+    }
+
+    public boolean goHome() {
+        return performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    public boolean swipe(boolean down) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        int x = m.widthPixels / 2;
+        int a = (int) (m.heightPixels * 0.7);
+        int b = (int) (m.heightPixels * 0.3);
+        Path p = new Path();
+        if (down) {
+            p.moveTo(x, a);
+            p.lineTo(x, b);
+        } else {
+            p.moveTo(x, b);
+            p.lineTo(x, a);
+        }
+        GestureDescription.StrokeDescription s =
+            new GestureDescription.StrokeDescription(p, 0, 300);
+        GestureDescription g = new GestureDescription.Builder().addStroke(s).build();
+        return dispatchGesture(g, null, null);
+    }
+
+    public boolean typeText(String text) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (f == null) return false;
+        Bundle args = new Bundle();
+        args.putCharSequence(
+            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+        return f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
     }
 }
