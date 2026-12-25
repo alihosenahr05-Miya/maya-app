@@ -72,6 +72,14 @@ public class MainActivity extends Activity {
         setContentView(box);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (MayaService.lastResult != null && MayaService.lastResult.length() > 0) {
+            status.setText(MayaService.lastResult);
+        }
+    }
+
     void testCapcut() {
         if (MayaService.instance == null) {
             status.setText("আগে অ্যাক্সেসিবিলিটি চালু করুন");
@@ -82,7 +90,8 @@ public class MainActivity extends Activity {
             status.setText("ক্যাপকাট পাইনি");
             return;
         }
-        status.setText("ক্যাপকাট খুলছি, New video খুঁজছি...");
+        MayaService.lastResult = "";
+        status.setText("ক্যাপকাট খুলছি...");
         startActivity(l);
         final Handler h = new Handler(Looper.getMainLooper());
         final int[] tries = {0};
@@ -91,7 +100,10 @@ public class MainActivity extends Activity {
                 tries[0]++;
                 if (MayaService.instance != null
                         && (MayaService.instance.clickText("New video")
-                        || MayaService.instance.clickText("New project"))) return;
+                        || MayaService.instance.clickText("New project"))) {
+                    MayaService.lastResult = "New video-তে চাপ দিয়েছি ✓";
+                    return;
+                }
                 if (tries[0] < 8) h.postDelayed(this, 1500);
             }
         }, 3000);
