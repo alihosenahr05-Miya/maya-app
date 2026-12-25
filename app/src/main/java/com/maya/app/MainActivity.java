@@ -30,14 +30,6 @@ public class MainActivity extends Activity {
     String[][] bn = {
         {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"}, {"ইউটিউভ", "youtube"},
         {"ফেসবুক", "facebook"}, {"ফেস বুক", "facebook"},
-        {"ক্যাপকাটে", "capcut"}, {"ক্যাপ কাটে", "capcut"},
-        {"ক্যাপকাট", "capcut"}, {"ক্যাপ কাট", "capcut"},
-        {"ক্যাপ-কাট", "capcut"}, {"ক্যাপকাত", "capcut"},
-        {"ক্যাপটে যাও", "capcut"}, {"ক্যাপকাটা", "capcut"},
-        {"ক্যাপ কাটা", "capcut"}, {"কাপকাট", "capcut"},
-        {"কাটে যাও", "capcut"}, {"ক্যাব কাট", "capcut"},
-        {"ক্যাপকাপ", "capcut"}, {"ক্যাপ কাপ", "capcut"},
-        {"cap cut", "capcut"}, {"cap-cut", "capcut"},
         {"ক্রোম", "chrome"}, {"হোয়াটসঅ্যাপ", "whatsapp"},
         {"সেটিংস", "settings"}, {"ইনস্টাগ্রাম", "instagram"},
         {"মেসেঞ্জার", "messenger"}
@@ -50,6 +42,19 @@ public class MainActivity extends Activity {
         {"পোস্ট", "post"}, {"ক্রিয়েট", "create"},
         {"পাবলিশ", "publish"}
     };
+
+    String[] capHints = {"ক্যাপ", "কেপ", "কাপ", "ক্যাব", "কার্ড", "কাট", "কেএফ", "capcut", "cap cut"};
+    String[] appWords = {"youtube", "facebook", "chrome", "whatsapp", "settings", "instagram", "messenger"};
+
+    boolean hasCapcutHint(String s) {
+        for (String h : capHints) if (s.contains(h)) return true;
+        return false;
+    }
+
+    boolean wantsOpen(String s) {
+        return s.contains("খোল") || s.contains("যাও") || s.contains("ওপেন")
+            || s.contains("চালু") || s.contains("open");
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -81,7 +86,7 @@ public class MainActivity extends Activity {
 
         Button test = new Button(this);
         test.setText("পরীক্ষা: ক্যাপকাট খুলে New video চাপ");
-        test.setOnClickListener(v -> handle("capcut তারপর click new video"));
+        test.setOnClickListener(v -> handle("capcut খোলো তারপর click new video"));
 
         Button read = new Button(this);
         read.setText("৫ সেকেন্ড পর স্ক্রিন পড়ুন");
@@ -124,6 +129,15 @@ public class MainActivity extends Activity {
 
     String doStep(String s) {
         MayaService svc = MayaService.instance;
+
+        if (hasCapcutHint(s) && wantsOpen(s)) {
+            Intent l = pm.getLaunchIntentForPackage("com.lemon.lvoverseas");
+            if (l != null) {
+                startActivity(l);
+                return "খুলছি: ক্যাপকাট";
+            }
+            return "ক্যাপকাট পাইনি";
+        }
 
         String prefix = null;
         if (s.startsWith("চাপ ")) prefix = "চাপ ";
@@ -179,6 +193,16 @@ public class MainActivity extends Activity {
         return "বুঝিনি: " + s;
     }
 
+    String pickBest(ArrayList<String> list) {
+        for (String c : list) {
+            String n = c.toLowerCase();
+            for (String[] p : bn) n = n.replace(p[0], p[1]);
+            if (hasCapcutHint(n) && wantsOpen(n)) return c;
+            for (String w : appWords) if (n.contains(w)) return c;
+        }
+        return list.get(0);
+    }
+
     void startListen() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -203,8 +227,13 @@ public class MainActivity extends Activity {
                 public void onResults(Bundle r) {
                     ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (list != null && !list.isEmpty()) {
-                        status.setText("শুনলাম: " + list.get(0));
-                        handle(list.get(0));
+                        StringBuilder all = new StringBuilder("শুনলাম: ");
+                        for (int k = 0; k < list.size() && k < 3; k++) {
+                            if (k > 0) all.append(" / ");
+                            all.append(list.get(k));
+                        }
+                        status.setText(all.toString());
+                        handle(pickBest(list));
                     }
                 }
             });
@@ -212,6 +241,7 @@ public class MainActivity extends Activity {
         Intent in = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         in.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         in.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD");
+        in.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         sr.startListening(in);
     }
 
