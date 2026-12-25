@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
     SpeechRecognizer sr;
     PackageManager pm;
     List<ResolveInfo> apps;
+    Handler handler = new Handler(Looper.getMainLooper());
+    StringBuilder log = new StringBuilder();
 
     String[][] bn = {
         {"ইউটিউব", "youtube"}, {"ইউ টিউব", "youtube"},
@@ -31,6 +33,14 @@ public class MainActivity extends Activity {
         {"ক্যাপ কাট", "capcut"}, {"ক্রোম", "chrome"},
         {"হোয়াটসঅ্যাপ", "whatsapp"}, {"সেটিংস", "settings"},
         {"ইনস্টাগ্রাম", "instagram"}, {"মেসেঞ্জার", "messenger"}
+    };
+
+    String[][] btnNames = {
+        {"নিউ ভিডিও", "new video"}, {"এক্সপোর্ট", "export"},
+        {"নেক্সট", "next"}, {"আপলোড", "upload"},
+        {"শেয়ার", "share"}, {"সেভ", "save"},
+        {"পোস্ট", "post"}, {"ক্রিয়েট", "create"},
+        {"পাবলিশ", "publish"}
     };
 
     @Override
@@ -47,14 +57,14 @@ public class MainActivity extends Activity {
         box.setPadding(48, 48, 48, 48);
 
         status = new TextView(this);
-        status.setTextSize(20);
+        status.setTextSize(18);
         status.setGravity(Gravity.CENTER);
         status.setText("বাটন চাপুন, তারপর বলুন");
 
-        Button btn = new Button(this);
-        btn.setText("🎤 বলুন");
-        btn.setTextSize(24);
-        btn.setOnClickListener(v -> startListen());
+        Button speak = new Button(this);
+        speak.setText("🎤 বলুন");
+        speak.setTextSize(24);
+        speak.setOnClickListener(v -> startListen());
 
         Button acc = new Button(this);
         acc.setText("অ্যাক্সেসিবিলিটি চালু করুন");
@@ -62,51 +72,103 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
         Button test = new Button(this);
-        test.setText("পরীক্ষা: ক্যাপকাটে New video চাপ");
-        test.setOnClickListener(v -> testCapcut());
+        test.setText("পরীক্ষা: ক্যাপকাট খুলে New video চাপ");
+        test.setOnClickListener(v -> handle("capcut তারপর click new video"));
+
+        Button read = new Button(this);
+        read.setText("৫ সেকেন্ড পর স্ক্রিন পড়ুন");
+        read.setOnClickListener(v -> {
+            status.setText("৫ সেকেন্ডে যে অ্যাপ দেখতে চান সেখানে যান...");
+            handler.postDelayed(() -> {
+                if (MayaService.instance == null) {
+                    status.setText("আগে অ্যাক্সেসিবিলিটি চালু করুন");
+                } else {
+                    status.setText(MayaService.instance.readScreen());
+                }
+            }, 5000);
+        });
 
         box.addView(status);
-        box.addView(btn);
+        box.addView(speak);
         box.addView(acc);
         box.addView(test);
+        box.addView(read);
         setContentView(box);
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (MayaService.lastResult != null && MayaService.lastResult.length() > 0) {
-            status.setText(MayaService.lastResult);
-        }
+    void handle(String heard) {
+        String t = heard.toLowerCase();
+        for (String[] p : bn) t = t.replace(p[0], p[1]);
+        String[] steps = t.split("তারপর| then ");
+        log.setLength(0);
+        runSteps(steps, 0);
     }
 
-    void testCapcut() {
-        if (MayaService.instance == null) {
-            status.setText("আগে অ্যাক্সেসিবিলিটি চালু করুন");
-            return;
+    void runSteps(final String[] steps, final int i) {
+        if (i >= steps.length) return;
+        String s = steps[i].trim();
+        if (s.length() > 0) {
+            log.append(doStep(s)).append("\n");
+            status.setText(log.toString());
         }
-        Intent l = pm.getLaunchIntentForPackage("com.lemon.lvoverseas");
-        if (l == null) {
-            status.setText("ক্যাপকাট পাইনি");
-            return;
+        handler.postDelayed(() -> runSteps(steps, i + 1), 4000);
+    }
+
+    String doStep(String s) {
+        MayaService svc = MayaService.instance;
+
+        String prefix = null;
+        if (s.startsWith("চাপ ")) prefix = "চাপ ";
+        else if (s.startsWith("click ")) prefix = "click ";
+        else if (s.startsWith("tap ")) prefix = "tap ";
+        if (prefix != null) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            String target = s.substring(prefix.length()).trim();
+            for (String[] p : btnNames) target = target.replace(p[0], p[1]);
+            return svc.clickText(target) ? "চাপলাম: " + target : "পাইনি: " + target;
         }
-        MayaService.lastResult = "";
-        status.setText("ক্যাপকাট খুলছি...");
-        startActivity(l);
-        final Handler h = new Handler(Looper.getMainLooper());
-        final int[] tries = {0};
-        h.postDelayed(new Runnable() {
-            public void run() {
-                tries[0]++;
-                if (MayaService.instance != null
-                        && (MayaService.instance.clickText("New video")
-                        || MayaService.instance.clickText("New project"))) {
-                    MayaService.lastResult = "New video-তে চাপ দিয়েছি ✓";
-                    return;
+
+        if (s.contains("পেছনে") || s.contains("পিছনে") || s.equals("back")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            svc.goBack();
+            return "পেছনে গেলাম";
+        }
+        if (s.contains("হোম") || s.equals("home")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            svc.goHome();
+            return "হোমে গেলাম";
+        }
+        if (s.contains("নিচে") || s.contains("scroll down")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            svc.swipe(true);
+            return "নিচে স্ক্রল করলাম";
+        }
+        if (s.contains("ওপরে") || s.contains("উপরে") || s.contains("scroll up")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            svc.swipe(false);
+            return "ওপরে স্ক্রল করলাম";
+        }
+        if (s.contains("পড়ো") || s.contains("পড়") && s.contains("স্ক্রিন")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            return "স্ক্রিনে: " + svc.readScreen();
+        }
+        if (s.startsWith("লেখো ") || s.startsWith("type ")) {
+            if (svc == null) return "আগে অ্যাক্সেসিবিলিটি চালু করুন";
+            String text = s.substring(s.indexOf(' ') + 1);
+            return svc.typeText(text) ? "লিখলাম: " + text : "লেখার ঘর খুঁজে পাইনি";
+        }
+
+        for (ResolveInfo ri : apps) {
+            String label = ri.loadLabel(pm).toString().toLowerCase();
+            if (label.length() >= 3 && s.contains(label)) {
+                Intent l = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
+                if (l != null) {
+                    startActivity(l);
+                    return "খুলছি: " + label;
                 }
-                if (tries[0] < 8) h.postDelayed(this, 1500);
             }
-        }, 3000);
+        }
+        return "বুঝিনি: " + s;
     }
 
     void startListen() {
@@ -132,7 +194,10 @@ public class MainActivity extends Activity {
                 public void onEvent(int t, Bundle p) {}
                 public void onResults(Bundle r) {
                     ArrayList<String> list = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (list != null && !list.isEmpty()) handle(list.get(0));
+                    if (list != null && !list.isEmpty()) {
+                        status.setText("শুনলাম: " + list.get(0));
+                        handle(list.get(0));
+                    }
                 }
             });
         }
@@ -140,23 +205,6 @@ public class MainActivity extends Activity {
         in.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         in.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD");
         sr.startListening(in);
-    }
-
-    void handle(String heard) {
-        String t = heard.toLowerCase();
-        for (String[] p : bn) t = t.replace(p[0], p[1]);
-        for (ResolveInfo ri : apps) {
-            String label = ri.loadLabel(pm).toString().toLowerCase();
-            if (t.contains(label)) {
-                Intent l = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
-                if (l != null) {
-                    status.setText("খুলছি: " + label);
-                    startActivity(l);
-                    return;
-                }
-            }
-        }
-        status.setText("শুনলাম: " + heard + "\nঅ্যাপ খুঁজে পাইনি");
     }
 
     @Override
