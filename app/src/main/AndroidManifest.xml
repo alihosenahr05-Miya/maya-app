@@ -12,7 +12,8 @@
     </queries>
     <application
         android:label="Maya"
-        android:theme="@android:style/Theme.Material.Light">
+        android:icon="@drawable/ic_maya"
+        android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
             android:exported="true">
