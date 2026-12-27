@@ -89,8 +89,10 @@ public class Brain {
         if (i >= steps.length) return;
         String s = steps[i].trim();
         if (s.length() > 0) {
-            log.append(doStep(ctx, s)).append("\n");
+            String r = doStep(ctx, s);
+            log.append(r).append("\n");
             out.say(log.toString());
+            Speaker.say(ctx, r);
         }
         handler.postDelayed(new Runnable() {
             public void run() {
