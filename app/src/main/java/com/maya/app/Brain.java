@@ -71,6 +71,7 @@ public class Brain {
             for (String[] p : bn) n = n.replace(p[0], p[1]);
             if (hasCapcutHint(n) && wantsOpen(n)) return c;
             for (String w : appWords) if (n.contains(w)) return c;
+            if (n.contains("বদল") || n.contains("change")) return c;
             if (firstWake == null) firstWake = c;
         }
         if (needWake) return firstWake;
@@ -109,6 +110,12 @@ public class Brain {
     static String doStep(Context ctx, String s) {
         MayaService svc = MayaService.instance;
         PackageManager pm = ctx.getPackageManager();
+
+        if ((s.contains("কণ্ঠ") || s.contains("কন্ঠ") || s.contains("গলা")
+                || s.contains("ভয়েস") || s.contains("voice"))
+                && (s.contains("বদল") || s.contains("change"))) {
+            return Speaker.next(ctx);
+        }
 
         if (hasCapcutHint(s) && wantsOpen(s)) {
             Intent l = pm.getLaunchIntentForPackage("com.lemon.lvoverseas");
