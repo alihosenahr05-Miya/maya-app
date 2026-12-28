@@ -13,7 +13,7 @@
     </queries>
     <application
         android:label="Maya"
-        android:icon="@drawable/ic_maya"
+        android:icon="@drawable/ic_launcher_maya"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".MainActivity"
