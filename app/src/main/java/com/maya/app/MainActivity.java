@@ -143,7 +143,8 @@ public class MainActivity extends Activity {
         boolean hasAvatar = res != 0;
         avatar.setImageResource(hasAvatar ? res : R.drawable.ic_maya);
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        col.addView(avatar, lp(MATCH, dp(hasAvatar ? 300 : 130) / dp(1), 0f, 0, 12, 0, 12));
+        avatar.setAdjustViewBounds(true);
+        col.addView(avatar, lp(MATCH, dp(hasAvatar ? 340 : 130), 0f, 0, 12, 0, 12));
 
         LinearLayout chips = new LinearLayout(this);
         String[][] cs = {
