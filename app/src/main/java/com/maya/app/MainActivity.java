@@ -504,3 +504,4 @@ public class MainActivity extends Activity {
             == PackageManager.PERMISSION_GRANTED;
         if (c == 2) {
             if (startAfterPermission && audioOk) {
+        
