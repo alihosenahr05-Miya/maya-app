@@ -504,4 +504,30 @@ public class MainActivity extends Activity {
             == PackageManager.PERMISSION_GRANTED;
         if (c == 2) {
             if (startAfterPermission && audioOk) {
-        
+                    if (startAfterPermission && audioOk) {
+                launchService();
+            } else {
+                status.setText("Microphone permission is required");
+            }
+            startAfterPermission = false;
+
+        } else if (c == 1) {
+            if (audioOk) {
+                startListen();
+            } else {
+                status.setText("Microphone permission denied");
+            }
+        }
+
+        super.onRequestPermissionsResult(c, p, g);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (sr != null) {
+            sr.destroy();
+            sr = null;
+        }
+        super.onDestroy();
+    }
+    }
