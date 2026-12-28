@@ -23,7 +23,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -40,11 +39,38 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
+
+    // Background colors: change these 3 lines to change the app colors
+    static final int BG_TOP = Color.parseColor("#1B1F6B");
+    static final int BG_MID = Color.parseColor("#2C36A8");
+    static final int BG_BOTTOM = Color.parseColor("#1B1F6B");
+
     static final int SUB = Color.parseColor("#C5CBFF");
     static final int GOOD = Color.parseColor("#7CF2A5");
     static final int BAD = Color.parseColor("#FF9A9A");
 
-    TextView greeting, status, wTemp, wSub, dDay, dSub, lState, lSub, aState;
+    static final String[][] EN = {
+        {"আগে অ্যাক্সেসিবিলিটি চালু করুন", "Turn on Accessibility first"},
+        {"খুলছি: ক্যাপকাট", "Opening: CapCut"},
+        {"ক্যাপকাট পাইনি", "CapCut not found"},
+        {"খুলছি:", "Opening:"},
+        {"চাপলাম:", "Tapped:"},
+        {"পাইনি:", "Not found:"},
+        {"পেছনে গেলাম", "Went back"},
+        {"হোমে গেলাম", "Went home"},
+        {"নিচে স্ক্রল করলাম", "Scrolled down"},
+        {"ওপরে স্ক্রল করলাম", "Scrolled up"},
+        {"স্ক্রিনে:", "On screen:"},
+        {"লিখলাম:", "Typed:"},
+        {"লেখার ঘর খুঁজে পাইনি", "No text box found"},
+        {"কণ্ঠ বদলালাম, নম্বর", "Voice changed, number"},
+        {"কণ্ঠ প্রস্তুত হচ্ছে, আবার বলুন", "Voice is getting ready, say it again"},
+        {"বুঝিনি:", "Did not understand:"},
+        {"স্ক্রিন পড়তে পারিনি", "Could not read the screen"},
+        {"কিছুই দেখতে পাইনি", "Saw nothing"}
+    };
+
+    TextView greeting, status, wTemp, wSub, dDay, dSub, lState, aState;
     EditText input;
     SpeechRecognizer sr;
     Handler handler = new Handler(Looper.getMainLooper());
@@ -81,120 +107,143 @@ public class MainActivity extends Activity {
     LinearLayout infoCard(String label, TextView big, TextView small) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(glass(22));
-        c.setPadding(dp(12), dp(12), dp(12), dp(12));
-        c.addView(tv(label, 12, SUB, false));
+        c.setBackground(glass(16));
+        c.setPadding(dp(10), dp(8), dp(10), dp(8));
+        c.addView(tv(label, 10, SUB, false));
         c.addView(big);
         c.addView(small);
         return c;
     }
 
-    String bn(int n) {
-        return String.format(new Locale("bn", "BD"), "%d", n);
+    String en(String s) {
+        if (s == null) return "";
+        for (String[] p : EN) s = s.replace(p[0], p[1]);
+        return s;
     }
 
     String greetNow() {
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (h < 5) return "শুভ রাত্রি";
-        if (h < 12) return "শুভ সকাল";
-        if (h < 15) return "শুভ দুপুর";
-        if (h < 18) return "শুভ বিকেল";
-        if (h < 20) return "শুভ সন্ধ্যা";
-        return "শুভ রাত্রি";
+        if (h < 5) return "Good night";
+        if (h < 12) return "Good morning";
+        if (h < 17) return "Good afternoon";
+        if (h < 20) return "Good evening";
+        return "Good night";
     }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.parseColor("#1B1F6B"));
-        getWindow().setNavigationBarColor(Color.parseColor("#1B1F6B"));
+        getWindow().setStatusBarColor(BG_TOP);
+        getWindow().setNavigationBarColor(BG_BOTTOM);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1B1F6B"), Color.parseColor("#2C36A8"),
-                Color.parseColor("#1B1F6B")}));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{BG_TOP, BG_MID, BG_BOTTOM}));
+        root.setPadding(dp(14), dp(8), dp(14), dp(10));
 
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(18), dp(22), dp(18), dp(28));
-        scroll.addView(col);
-
+        // Top row: small menu, title, greeting
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView menu = tv("☰", 20, Color.WHITE, true);
+        TextView menu = tv("☰", 16, Color.WHITE, true);
         menu.setGravity(Gravity.CENTER);
-        menu.setBackground(glass(24));
+        menu.setBackground(glass(18));
         menu.setOnClickListener(v -> showMenu());
-        head.addView(menu, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        head.addView(tv("মায়া", 26, Color.WHITE, true), lp(WRAP, WRAP, 0f, 14, 0, 0, 0));
-        col.addView(head);
-
-        greeting = tv("", 22, Color.WHITE, true);
-        col.addView(greeting, lp(MATCH, WRAP, 0f, 2, 22, 0, 0));
+        head.addView(menu, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        head.addView(tv("Maya", 18, Color.WHITE, true), lp(WRAP, WRAP, 0f, 10, 0, 0, 0));
+        greeting = tv("", 13, SUB, false);
+        greeting.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        head.addView(greeting, lp(0, WRAP, 1f, 0, 0, 2, 0));
+        root.addView(head, lp(MATCH, WRAP, 0f, 0, 0, 0, 0));
 
         status = tv(ListenService.running
-            ? "সারাক্ষণ শুনছি। বলুন: \"মায়া, ইউটিউব খোলো\""
-            : "প্রস্তুত। মাইক চেপে বলুন বা নিচে লিখুন", 14, SUB, false);
-        col.addView(status, lp(MATCH, WRAP, 0f, 2, 4, 0, 0));
+            ? "Always listening. Say: \"Maya, open YouTube\""
+            : "Ready. Tap the mic or type below", 12, SUB, false);
+        root.addView(status, lp(MATCH, WRAP, 0f, 2, 6, 2, 0));
 
+        // Avatar takes all the free space in the middle
         ImageView avatar = new ImageView(this);
         int res = getResources().getIdentifier("avatar", "drawable", getPackageName());
         boolean hasAvatar = res != 0;
         avatar.setImageResource(hasAvatar ? res : R.drawable.ic_maya);
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        avatar.setAdjustViewBounds(true);
-        col.addView(avatar, lp(MATCH, dp(hasAvatar ? 340 : 130), 0f, 0, 12, 0, 12));
+        root.addView(avatar, lp(MATCH, 0, 1f, 0, 6, 0, 6));
 
+        // Quick buttons (smaller)
         LinearLayout chips = new LinearLayout(this);
         String[][] cs = {
-            {"▶  ইউটিউব", "youtube খোলো"},
-            {"ফেসবুক", "facebook খোলো"},
-            {"ক্যাপকাট", "capcut খোলো"}
+            {"▶ YouTube", "youtube খোলো"},
+            {"Facebook", "facebook খোলো"},
+            {"CapCut", "capcut খোলো"}
         };
         for (String[] c : cs) {
-            TextView t = tv(c[0], 14, Color.WHITE, true);
+            TextView t = tv(c[0], 12, Color.WHITE, true);
             t.setGravity(Gravity.CENTER);
-            t.setBackground(glass(22));
-            t.setPadding(dp(6), dp(14), dp(6), dp(14));
+            t.setBackground(glass(18));
+            t.setPadding(dp(4), dp(10), dp(4), dp(10));
             final String cmd = c[1];
             t.setOnClickListener(v -> runBrain(cmd));
-            chips.addView(t, lp(0, WRAP, 1f, 4, 0, 4, 0));
+            chips.addView(t, lp(0, WRAP, 1f, 3, 0, 3, 0));
         }
-        col.addView(chips, lp(MATCH, WRAP, 0f, 0, 4, 0, 14));
+        root.addView(chips, lp(MATCH, WRAP, 0f, 0, 2, 0, 8));
 
-        wTemp = tv("--°", 24, Color.WHITE, true);
-        wSub = tv("লোড হচ্ছে...", 11, SUB, false);
-        LinearLayout wCard = infoCard("আবহাওয়া", wTemp, wSub);
+        // Info cards (smaller)
+        wTemp = tv("--°", 18, Color.WHITE, true);
+        wSub = tv("Loading...", 10, SUB, false);
+        LinearLayout wCard = infoCard("Weather", wTemp, wSub);
         wCard.setOnClickListener(v -> askCity());
 
-        dDay = tv("", 24, Color.WHITE, true);
-        dSub = tv("", 11, SUB, false);
-        LinearLayout dCard = infoCard("আজ", dDay, dSub);
+        dDay = tv("", 18, Color.WHITE, true);
+        dSub = tv("", 10, SUB, false);
+        LinearLayout dCard = infoCard("Today", dDay, dSub);
 
-        lState = tv("বন্ধ", 24, BAD, true);
-        lSub = tv("চেপে বদলান", 11, SUB, false);
-        LinearLayout lCard = infoCard("সারাক্ষণ শোনা", lState, lSub);
+        lState = tv("Off", 18, BAD, true);
+        TextView lSub = tv("Tap to switch", 10, SUB, false);
+        LinearLayout lCard = infoCard("Always listening", lState, lSub);
         lCard.setOnClickListener(v -> {
             if (ListenService.running) stopBackground();
             else startBackground();
         });
 
         LinearLayout cards = new LinearLayout(this);
-        cards.addView(wCard, lp(0, MATCH, 1f, 4, 0, 4, 0));
-        cards.addView(dCard, lp(0, MATCH, 1f, 4, 0, 4, 0));
-        cards.addView(lCard, lp(0, MATCH, 1f, 4, 0, 4, 0));
-        col.addView(cards, lp(MATCH, WRAP, 0f, 0, 0, 0, 16));
+        cards.addView(wCard, lp(0, MATCH, 1f, 3, 0, 3, 0));
+        cards.addView(dCard, lp(0, MATCH, 1f, 3, 0, 3, 0));
+        cards.addView(lCard, lp(0, MATCH, 1f, 3, 0, 3, 0));
+        root.addView(cards, lp(MATCH, WRAP, 0f, 0, 0, 0, 6));
 
+        aState = tv("", 11, BAD, false);
+        aState.setGravity(Gravity.CENTER);
+        aState.setOnClickListener(v ->
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        root.addView(aState, lp(MATCH, WRAP, 0f, 0, 2, 0, 0));
+
+        // Mic button, just above the type bar
+        FrameLayout mic = new FrameLayout(this);
+        GradientDrawable mg = new GradientDrawable();
+        mg.setShape(GradientDrawable.OVAL);
+        mg.setColor(Color.parseColor("#3D7BFF"));
+        mg.setStroke(dp(3), Color.argb(200, 255, 255, 255));
+        mic.setBackground(mg);
+        TextView mi = tv("🎤", 28, Color.WHITE, false);
+        mi.setGravity(Gravity.CENTER);
+        mic.addView(mi, new FrameLayout.LayoutParams(MATCH, MATCH));
+        mic.setOnClickListener(v -> startListen());
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        mlp.gravity = Gravity.CENTER_HORIZONTAL;
+        mlp.topMargin = dp(6);
+        mlp.bottomMargin = dp(10);
+        root.addView(mic, mlp);
+
+        // Type bar at the very bottom
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(glass(28));
-        bar.setPadding(dp(16), dp(4), dp(8), dp(4));
+        bar.setBackground(glass(26));
+        bar.setPadding(dp(16), dp(2), dp(6), dp(2));
         input = new EditText(this);
-        input.setHint("মায়াকে কিছু বলুন বা লিখুন...");
+        input.setHint("Say or type something to Maya...");
         input.setHintTextColor(SUB);
         input.setTextColor(Color.WHITE);
-        input.setTextSize(15);
+        input.setTextSize(14);
         input.setBackground(null);
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
@@ -203,35 +252,13 @@ public class MainActivity extends Activity {
             return true;
         });
         bar.addView(input, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView send = tv("➤", 22, Color.WHITE, true);
-        send.setPadding(dp(14), dp(10), dp(14), dp(10));
+        TextView send = tv("➤", 20, Color.WHITE, true);
+        send.setPadding(dp(12), dp(10), dp(12), dp(10));
         send.setOnClickListener(v -> sendText());
         bar.addView(send);
-        col.addView(bar, lp(MATCH, WRAP, 0f, 0, 0, 0, 0));
+        root.addView(bar, lp(MATCH, WRAP, 0f, 0, 0, 0, 0));
 
-        FrameLayout mic = new FrameLayout(this);
-        GradientDrawable mg = new GradientDrawable();
-        mg.setShape(GradientDrawable.OVAL);
-        mg.setColor(Color.parseColor("#3D7BFF"));
-        mg.setStroke(dp(4), Color.argb(200, 255, 255, 255));
-        mic.setBackground(mg);
-        TextView mi = tv("🎤", 40, Color.WHITE, false);
-        mi.setGravity(Gravity.CENTER);
-        mic.addView(mi, new FrameLayout.LayoutParams(MATCH, MATCH));
-        mic.setOnClickListener(v -> startListen());
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(96), dp(96));
-        mlp.gravity = Gravity.CENTER_HORIZONTAL;
-        mlp.topMargin = dp(18);
-        col.addView(mic, mlp);
-
-        aState = tv("", 12, BAD, false);
-        aState.setGravity(Gravity.CENTER);
-        aState.setPadding(0, dp(16), 0, 0);
-        aState.setOnClickListener(v ->
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        col.addView(aState, lp(MATCH, WRAP, 0f, 0, 0, 0, 0));
-
-        setContentView(scroll);
+        setContentView(root);
     }
 
     @Override
@@ -239,10 +266,9 @@ public class MainActivity extends Activity {
         super.onResume();
         greeting.setText(greetNow());
         Date now = new Date();
-        Locale bnl = new Locale("bn", "BD");
-        dDay.setText(new SimpleDateFormat("d", bnl).format(now));
-        dSub.setText(new SimpleDateFormat("EEEE", bnl).format(now) + "\n"
-            + new SimpleDateFormat("MMMM", bnl).format(now));
+        dDay.setText(new SimpleDateFormat("d", Locale.ENGLISH).format(now));
+        dSub.setText(new SimpleDateFormat("EEEE", Locale.ENGLISH).format(now) + "\n"
+            + new SimpleDateFormat("MMMM", Locale.ENGLISH).format(now));
         updateStates();
         if (System.currentTimeMillis() - lastWeather > 600000) {
             lastWeather = System.currentTimeMillis();
@@ -252,16 +278,16 @@ public class MainActivity extends Activity {
 
     void updateStates() {
         boolean on = ListenService.running;
-        lState.setText(on ? "চালু" : "বন্ধ");
+        lState.setText(on ? "On" : "Off");
         lState.setTextColor(on ? GOOD : BAD);
         boolean acc = MayaService.instance != null;
-        aState.setText(acc ? "অ্যাক্সেসিবিলিটি: চালু ✓"
-            : "অ্যাক্সেসিবিলিটি বন্ধ। এখানে চেপে চালু করুন");
+        aState.setText(acc ? "Accessibility: On ✓"
+            : "Accessibility is off. Tap here to turn on");
         aState.setTextColor(acc ? GOOD : BAD);
     }
 
     void runBrain(String text) {
-        Brain.handle(this, text, s -> status.setText(s));
+        Brain.handle(this, text, s -> status.setText(en(s)));
     }
 
     void sendText() {
@@ -285,16 +311,16 @@ public class MainActivity extends Activity {
     }
 
     String codeText(int c) {
-        if (c == 0) return "পরিষ্কার আকাশ";
-        if (c == 1 || c == 2) return "আংশিক মেঘলা";
-        if (c == 3) return "মেঘলা";
-        if (c == 45 || c == 48) return "কুয়াশা";
-        if (c >= 51 && c <= 57) return "গুঁড়ি বৃষ্টি";
-        if (c >= 61 && c <= 67) return "বৃষ্টি";
-        if (c >= 71 && c <= 77) return "তুষার";
-        if (c >= 80 && c <= 82) return "ভারী বৃষ্টি";
-        if (c >= 95) return "বজ্রসহ ঝড়";
-        return "মেঘলা";
+        if (c == 0) return "Clear sky";
+        if (c == 1 || c == 2) return "Partly cloudy";
+        if (c == 3) return "Cloudy";
+        if (c == 45 || c == 48) return "Fog";
+        if (c >= 51 && c <= 57) return "Drizzle";
+        if (c >= 61 && c <= 67) return "Rain";
+        if (c >= 71 && c <= 77) return "Snow";
+        if (c >= 80 && c <= 82) return "Heavy rain";
+        if (c >= 95) return "Thunderstorm";
+        return "Cloudy";
     }
 
     void showWeather(final String temp, final String desc) {
@@ -314,7 +340,7 @@ public class MainActivity extends Activity {
                 JSONObject gj = new JSONObject(g);
                 if (!gj.has("results")) {
                     lastWeather = 0;
-                    showWeather("--°", "শহর পাইনি, চেপে বদলান");
+                    showWeather("--°", "City not found, tap to change");
                     return;
                 }
                 JSONObject r = gj.getJSONArray("results").getJSONObject(0);
@@ -327,43 +353,42 @@ public class MainActivity extends Activity {
                 int t = (int) Math.round(cur.getDouble("temperature_2m"));
                 int h = cur.getInt("relative_humidity_2m");
                 int code = cur.getInt("weather_code");
-                showWeather(bn(t) + "°",
-                    codeText(code) + "\nআর্দ্রতা " + bn(h) + "%");
+                showWeather(t + "°", codeText(code) + "\nHumidity " + h + "%");
             } catch (Exception e) {
                 lastWeather = 0;
-                showWeather("--°", "ইন্টারনেট নেই");
+                showWeather("--°", "No internet");
             }
         }).start();
     }
 
     void askCity() {
         final EditText e = new EditText(this);
-        e.setHint("শহরের নাম ইংরেজিতে, যেমন Dhaka");
+        e.setHint("City name, e.g. Dhaka");
         e.setInputType(InputType.TYPE_CLASS_TEXT);
         new AlertDialog.Builder(this)
-            .setTitle("শহর বদলান")
+            .setTitle("Change city")
             .setView(e)
-            .setPositiveButton("ঠিক আছে", (d, w) -> {
+            .setPositiveButton("OK", (d, w) -> {
                 String c = e.getText().toString().trim();
                 if (c.length() > 0) {
                     getSharedPreferences("maya", MODE_PRIVATE)
                         .edit().putString("city", c).apply();
                     wTemp.setText("--°");
-                    wSub.setText("লোড হচ্ছে...");
+                    wSub.setText("Loading...");
                     loadWeather();
                 }
             })
-            .setNegativeButton("বাতিল", null)
+            .setNegativeButton("Cancel", null)
             .show();
     }
 
     void showMenu() {
         final String[] items = {
-            "অ্যাক্সেসিবিলিটি সেটিংস",
-            "শহর বদলান (আবহাওয়া)",
-            "কণ্ঠ বদলান",
-            "পরীক্ষা: ক্যাপকাট খুলে New video চাপ",
-            "৫ সেকেন্ড পর স্ক্রিন পড়ুন"
+            "Accessibility settings",
+            "Change city (weather)",
+            "Change voice",
+            "Test: open CapCut and tap New video",
+            "Read the screen after 5 seconds"
         };
         new AlertDialog.Builder(this).setItems(items, (d, which) -> {
             if (which == 0) {
@@ -372,17 +397,17 @@ public class MainActivity extends Activity {
                 askCity();
             } else if (which == 2) {
                 String s = Speaker.next(this);
-                status.setText(s);
+                status.setText(en(s));
                 Speaker.say(this, s);
             } else if (which == 3) {
                 runBrain("capcut খোলো তারপর click new video");
             } else if (which == 4) {
-                status.setText("৫ সেকেন্ডে যে অ্যাপ দেখতে চান সেখানে যান...");
+                status.setText("Go to the app you want to read. Reading in 5 seconds...");
                 handler.postDelayed(() -> {
                     if (MayaService.instance == null) {
-                        status.setText("আগে অ্যাক্সেসিবিলিটি চালু করুন");
+                        status.setText("Turn on Accessibility first");
                     } else {
-                        status.setText(MayaService.instance.readScreen());
+                        status.setText(en(MayaService.instance.readScreen()));
                     }
                 }, 5000);
             }
@@ -412,18 +437,18 @@ public class MainActivity extends Activity {
         Intent i = new Intent(this, ListenService.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
         else startService(i);
-        lState.setText("চালু");
+        lState.setText("On");
         lState.setTextColor(GOOD);
-        status.setText("সারাক্ষণ শোনা চালু। বলুন: \"মায়া, ইউটিউব খোলো\"");
+        status.setText("Always listening. Say: \"Maya, open YouTube\"");
     }
 
     void stopBackground() {
         Intent i = new Intent(this, ListenService.class);
         i.setAction("STOP");
         startService(i);
-        lState.setText("বন্ধ");
+        lState.setText("Off");
         lState.setTextColor(BAD);
-        status.setText("সারাক্ষণ শোনা বন্ধ করেছি");
+        status.setText("Always listening is off");
     }
 
     void startListen() {
@@ -434,19 +459,19 @@ public class MainActivity extends Activity {
             return;
         }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            status.setText("এই ফোনে স্পিচ সার্ভিস পাওয়া যায়নি");
+            status.setText("Speech service is not available on this phone");
             return;
         }
         if (sr == null) {
             sr = SpeechRecognizer.createSpeechRecognizer(this);
             sr.setRecognitionListener(new RecognitionListener() {
-                public void onReadyForSpeech(Bundle p) { status.setText("শুনছি..."); }
+                public void onReadyForSpeech(Bundle p) { status.setText("Listening..."); }
                 public void onBeginningOfSpeech() {}
                 public void onRmsChanged(float v) {}
                 public void onBufferReceived(byte[] buf) {}
                 public void onEndOfSpeech() {}
                 public void onError(int e) {
-                    status.setText("শুনতে পারিনি, আবার চেষ্টা করুন (" + e + ")");
+                    status.setText("Could not hear, try again (" + e + ")");
                 }
                 public void onPartialResults(Bundle p) {}
                 public void onEvent(int t, Bundle p) {}
@@ -454,7 +479,7 @@ public class MainActivity extends Activity {
                     ArrayList<String> list =
                         r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (list != null && !list.isEmpty()) {
-                        StringBuilder all = new StringBuilder("শুনলাম: ");
+                        StringBuilder all = new StringBuilder("Heard: ");
                         for (int k = 0; k < list.size() && k < 3; k++) {
                             if (k > 0) all.append(" / ");
                             all.append(list.get(k));
@@ -479,18 +504,4 @@ public class MainActivity extends Activity {
             == PackageManager.PERMISSION_GRANTED;
         if (c == 2) {
             if (startAfterPermission && audioOk) {
-                launchService();
-            } else {
-                status.setText("মাইকের অনুমতি ছাড়া সারাক্ষণ শোনা যাবে না");
-            }
-        } else if (audioOk) {
-            startListen();
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (sr != null) sr.destroy();
-        super.onDestroy();
-    }
-}
+        
