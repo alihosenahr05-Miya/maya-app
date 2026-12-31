@@ -52,6 +52,13 @@ public class MayaService extends AccessibilityService {
         return s;
     }
 
+    public boolean hasText(String text) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return false;
+        List<AccessibilityNodeInfo> list = root.findAccessibilityNodeInfosByText(text);
+        return list != null && !list.isEmpty();
+    }
+
     boolean tapNode(AccessibilityNodeInfo n) {
         Rect r = new Rect();
         n.getBoundsInScreen(r);
@@ -60,6 +67,28 @@ public class MayaService extends AccessibilityService {
         p.moveTo(r.centerX(), r.centerY());
         GestureDescription.StrokeDescription s =
             new GestureDescription.StrokeDescription(p, 0, 80);
+        GestureDescription g = new GestureDescription.Builder().addStroke(s).build();
+        return dispatchGesture(g, null, null);
+    }
+
+    public boolean tapFraction(float fx, float fy) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        Path p = new Path();
+        p.moveTo(m.widthPixels * fx, m.heightPixels * fy);
+        GestureDescription.StrokeDescription s =
+            new GestureDescription.StrokeDescription(p, 0, 80);
+        GestureDescription g = new GestureDescription.Builder().addStroke(s).build();
+        return dispatchGesture(g, null, null);
+    }
+
+    public boolean swipeLeftAt(float fy) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        float y = m.heightPixels * fy;
+        Path p = new Path();
+        p.moveTo(m.widthPixels * 0.9f, y);
+        p.lineTo(m.widthPixels * 0.2f, y);
+        GestureDescription.StrokeDescription s =
+            new GestureDescription.StrokeDescription(p, 0, 300);
         GestureDescription g = new GestureDescription.Builder().addStroke(s).build();
         return dispatchGesture(g, null, null);
     }
