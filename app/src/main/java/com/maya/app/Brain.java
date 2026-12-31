@@ -69,6 +69,8 @@ public class Brain {
             }
             String n = body.toLowerCase();
             for (String[] p : bn) n = n.replace(p[0], p[1]);
+            if (Routine.matches(n)) return c;
+            if (Routine.isStop(n)) return c;
             if (hasCapcutHint(n) && wantsOpen(n)) return c;
             for (String w : appWords) if (n.contains(w)) return c;
             if (n.contains("বদল") || n.contains("change")) return c;
@@ -81,6 +83,16 @@ public class Brain {
     public static void handle(Context ctx, String heard, Out out) {
         String t = heard.toLowerCase();
         for (String[] p : bn) t = t.replace(p[0], p[1]);
+        if (Routine.running && Routine.isStop(t)) {
+            Routine.cancel();
+            out.say("Stopped");
+            Speaker.say(ctx, "থেমে গেলাম");
+            return;
+        }
+        if (Routine.matches(t)) {
+            Routine.start(ctx, t, out);
+            return;
+        }
         String[] steps = t.split("তারপর| then ");
         runSteps(ctx, steps, 0, new StringBuilder(), out);
     }
