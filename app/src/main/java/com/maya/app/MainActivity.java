@@ -40,7 +40,6 @@ public class MainActivity extends Activity {
     static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
 
-    // Background colors: change these 3 lines to change the app colors
     static final int BG_TOP = Color.parseColor("#1B1F6B");
     static final int BG_MID = Color.parseColor("#2C36A8");
     static final int BG_BOTTOM = Color.parseColor("#1B1F6B");
@@ -142,7 +141,6 @@ public class MainActivity extends Activity {
             new int[]{BG_TOP, BG_MID, BG_BOTTOM}));
         root.setPadding(dp(14), dp(8), dp(14), dp(10));
 
-        // Top row: small menu, title, greeting
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView menu = tv("☰", 16, Color.WHITE, true);
@@ -161,7 +159,6 @@ public class MainActivity extends Activity {
             : "Ready. Tap the mic or type below", 12, SUB, false);
         root.addView(status, lp(MATCH, WRAP, 0f, 2, 6, 2, 0));
 
-        // Avatar takes all the free space in the middle
         ImageView avatar = new ImageView(this);
         int res = getResources().getIdentifier("avatar", "drawable", getPackageName());
         boolean hasAvatar = res != 0;
@@ -169,7 +166,6 @@ public class MainActivity extends Activity {
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(avatar, lp(MATCH, 0, 1f, 0, 6, 0, 6));
 
-        // Quick buttons (smaller)
         LinearLayout chips = new LinearLayout(this);
         String[][] cs = {
             {"▶ YouTube", "youtube খোলো"},
@@ -187,7 +183,6 @@ public class MainActivity extends Activity {
         }
         root.addView(chips, lp(MATCH, WRAP, 0f, 0, 2, 0, 8));
 
-        // Info cards (smaller)
         wTemp = tv("--°", 18, Color.WHITE, true);
         wSub = tv("Loading...", 10, SUB, false);
         LinearLayout wCard = infoCard("Weather", wTemp, wSub);
@@ -217,7 +212,6 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         root.addView(aState, lp(MATCH, WRAP, 0f, 0, 2, 0, 0));
 
-        // Mic button, just above the type bar
         FrameLayout mic = new FrameLayout(this);
         GradientDrawable mg = new GradientDrawable();
         mg.setShape(GradientDrawable.OVAL);
@@ -234,7 +228,6 @@ public class MainActivity extends Activity {
         mlp.bottomMargin = dp(10);
         root.addView(mic, mlp);
 
-        // Type bar at the very bottom
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(glass(26));
@@ -504,30 +497,20 @@ public class MainActivity extends Activity {
             == PackageManager.PERMISSION_GRANTED;
         if (c == 2) {
             if (startAfterPermission && audioOk) {
-                    if (startAfterPermission && audioOk) {
                 launchService();
             } else {
-                status.setText("Microphone permission is required");
+                status.setText("Microphone permission is needed for always listening");
             }
-            startAfterPermission = false;
-
-        } else if (c == 1) {
-            if (audioOk) {
-                startListen();
-            } else {
-                status.setText("Microphone permission denied");
-            }
+        } else if (audioOk) {
+            startListen();
         }
-
-        super.onRequestPermissionsResult(c, p, g);
     }
 
     @Override
     protected void onDestroy() {
-        if (sr != null) {
-            sr.destroy();
-            sr = null;
-        }
+        if (sr != null) sr.destroy();
+        super.onDestroy() {
+        if (sr != null) sr.destroy();
         super.onDestroy();
     }
     }
