@@ -166,6 +166,22 @@ public class MainActivity extends Activity {
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(avatar, lp(MATCH, 0, 1f, 0, 6, 0, 6));
 
+        FrameLayout mic = new FrameLayout(this);
+        GradientDrawable mg = new GradientDrawable();
+        mg.setShape(GradientDrawable.OVAL);
+        mg.setColor(Color.parseColor("#3D7BFF"));
+        mg.setStroke(dp(3), Color.argb(200, 255, 255, 255));
+        mic.setBackground(mg);
+        TextView mi = tv("🎤", 28, Color.WHITE, false);
+        mi.setGravity(Gravity.CENTER);
+        mic.addView(mi, new FrameLayout.LayoutParams(MATCH, MATCH));
+        mic.setOnClickListener(v -> startListen());
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(64), dp(64));
+        mlp.gravity = Gravity.CENTER_HORIZONTAL;
+        mlp.topMargin = dp(0);
+        mlp.bottomMargin = dp(8);
+        root.addView(mic, mlp);
+
         LinearLayout chips = new LinearLayout(this);
         String[][] cs = {
             {"▶ YouTube", "youtube খোলো"},
@@ -211,22 +227,6 @@ public class MainActivity extends Activity {
         aState.setOnClickListener(v ->
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         root.addView(aState, lp(MATCH, WRAP, 0f, 0, 2, 0, 0));
-
-        FrameLayout mic = new FrameLayout(this);
-        GradientDrawable mg = new GradientDrawable();
-        mg.setShape(GradientDrawable.OVAL);
-        mg.setColor(Color.parseColor("#3D7BFF"));
-        mg.setStroke(dp(3), Color.argb(200, 255, 255, 255));
-        mic.setBackground(mg);
-        TextView mi = tv("🎤", 28, Color.WHITE, false);
-        mi.setGravity(Gravity.CENTER);
-        mic.addView(mi, new FrameLayout.LayoutParams(MATCH, MATCH));
-        mic.setOnClickListener(v -> startListen());
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(72), dp(72));
-        mlp.gravity = Gravity.CENTER_HORIZONTAL;
-        mlp.topMargin = dp(6);
-        mlp.bottomMargin = dp(10);
-        root.addView(mic, mlp);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
